@@ -242,6 +242,14 @@ def _get_partitions_chunk(
         index = partition_names.index(backfill_job.last_submitted_partition_name)
         partition_names = partition_names[index + 1 :]
 
+    initial_checkpoint = (
+        partition_names.index(checkpoint) + 1 if checkpoint and checkpoint in partition_names else 0
+    )
+    partition_names = partition_names[initial_checkpoint:]
+    if len(partition_names) == 0:
+        # no more partitions to submit, return early
+        return [], checkpoint or "", False
+
     # for idempotence, fetch all runs with the current backfill id
     backfill_runs = instance.get_runs(
         RunsFilter(tags=DagsterRun.tags_for_backfill_id(backfill_job.backfill_id))
@@ -278,14 +286,6 @@ def _get_partitions_chunk(
             )
         elif run.tags.get(PARTITION_NAME_TAG):
             completed_partitions.append(run.tags[PARTITION_NAME_TAG])
-
-    initial_checkpoint = (
-        partition_names.index(checkpoint) + 1 if checkpoint and checkpoint in partition_names else 0
-    )
-    partition_names = partition_names[initial_checkpoint:]
-    if len(partition_names) == 0:
-        # no more partitions to submit, return early
-        return [], checkpoint or "", False
 
     if backfill_policy and backfill_policy.max_partitions_per_run != 1:
         to_submit = [

@@ -1000,7 +1000,7 @@ def test_job_backfill_status(
                 workspace_context, get_default_daemon_logger("BackfillDaemon")
             )
         )
-        assert mock.call(unfinished_runs_filter, limit=1) not in get_runs.call_args_list
+        get_runs.assert_not_called()
         get_run_ids.assert_called_once_with(unfinished_runs_filter, limit=1)
     assert check.not_none(instance.get_backfill("simple")).status == BulkActionStatus.REQUESTED
     assert instance.get_runs_count() == 3
